@@ -63,7 +63,7 @@ ISSUES: dict[str, str] = {
     "SSH":                                    f"**[CM3 #80: Mean dynamic sea level map]({_GH}/80)** ([OM3 #4]({_OM3}/4), [OM3 #5]({_OM3}/5))",
     "SSS":                                    f"**[CM3 #41: mean sea surface salinity bias]({_GH}/41)** ([OM3 #10]({_OM3}/10))",
     "SST":                                    f"**[CM3 #36: Mean sea surface temperature bias]({_GH}/36)** ([OM3 #9]({_OM3}/9))",
-    "StraitTransports":                       f"**[CM3 #42: Drake Passage Transport]({_GH}/42)** ([OM3 #1]({_OM3}/1))<br>**[CM3 #75: Time series of annual mean transport through the Indonesian straits]({_GH}/75)** ([OM3 #16]({_OM3}/16))",
+    "StraitTransports":                       f"**[CM3 #42: Drake Passage Transport]({_GH}/42)** ([OM3 #1]({_OM3}/1))<br>**[CM3 #75: Time series of annual mean transport through the Indonesian straits]({_GH}/75)** ([OM3 #16]({_OM3}/16))<br>**[CM3 #38: Western boundary current timeseries]({_GH}/38)** ([OM3 #41]({_OM3}/41))",
     "Timeseries_daily_extreme_from_2D_fields":f"**[CM3 #39: Timeseries of SST, SSS, SSH, surface speed and MLD extrema]({_GH}/39)** ([OM3 #34]({_OM3}/34))",
     "pPV":                                    f"**[CM3 #66: Meridional transects of mean planetary geostrophic potential vorticity, potential density anomaly and max/min monthly mean MLD]({_GH}/66)** ([OM3 #14]({_OM3}/14))",
     "temp-salt-vs-depth-latitude":            f"**[CM3 #83: Zonally averaged temperature and salinity bias]({_GH}/83)** ([OM3 #11]({_OM3}/11))<br>**[CM3 #91: Meridional transects of 1993-2017 mean potential temperature and salinity]({_GH}/91)** ([OM3 #13]({_OM3}/13))",

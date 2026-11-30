@@ -27,7 +27,11 @@ Usage, from notebooks/polished-python/ with the OM3 submodule checked out
     python3 open_om3_issues.py --create   # open the issues, then edit mkfigs_issues.py
 Run it after adding a notebook to `om3_array` (or bumping the OM3 submodule).
 
-Safe to re-run. mkfigs_issues.py is only edited, never committed.
+Safe to re-run. mkfigs_issues.py is only edited, never committed. Issues are never closed or reopened;
+the script reports what needs a human instead: CM3_ISSUE_OVERRIDES targets that are closed or missing
+(ignored, usual matching used), OM3 issues that are closed but still listed by OM3, and open
+"Evaluation OM3:" CM3 issues no notebook links any more. A deleted or transferred OM3 issue stops it
+with an error naming the issue.
 """
 import argparse
 import ast
@@ -116,7 +120,18 @@ def main():
     wanted = {nb: [n for n in om3_map.get(nb, []) if n not in EXCLUDE_OM3_ISSUES] for nb in notebooks}
     om3_numbers = sorted({n for ns in wanted.values() for n in ns})
 
-    om3_info = {n: json.loads(gh("issue", "view", str(n), "-R", OM3_REPO, "--json", "title,body")) for n in om3_numbers}
+    om3_info = {}
+    for n in om3_numbers:
+        nbs = ", ".join(nb for nb in notebooks if n in wanted[nb])
+        try:
+            om3_info[n] = json.loads(gh("issue", "view", str(n), "-R", OM3_REPO, "--json", "title,body,state,url"))
+        except subprocess.CalledProcessError as exc:
+            sys.exit(f"ERROR: OM3 #{n} (listed for {nbs} in access-om3-paper-1's mkfigs_issues.py) "
+                     f"could not be read; was it deleted?\n{exc.stderr.strip()}")
+        if f"/{OM3_REPO}/issues/" not in om3_info[n]["url"]:
+            sys.exit(f"ERROR: OM3 #{n} (listed for {nbs}) now lives at {om3_info[n]['url']} (transferred?). "
+                     "Update access-om3-paper-1's mkfigs_issues.py.")
+    closed_om3 = [n for n in om3_numbers if om3_info[n].get("state") != "OPEN"]
     cm3_existing = json.loads(gh("issue", "list", "-R", CM3_REPO, "--state", "all", "--limit", "500",
                                  "--search", f'"{PREFIX.strip()}" in:title', "--json", "number,title,body,comments,state"))
     is_open = {i["number"]: i.get("state", "OPEN") == "OPEN" for i in cm3_existing}
@@ -125,9 +140,22 @@ def main():
     cm3_for = {}  # OM3 issue number -> CM3 issue number (None = would open)
     for n in om3_numbers:
         if n in CM3_ISSUE_OVERRIDES:
-            cm3_for[n] = CM3_ISSUE_OVERRIDES[n]
-            print(f"OM3 #{n:<4} -> CM3 #{cm3_for[n]} (override)")
-            continue
+            t = CM3_ISSUE_OVERRIDES[n]
+            try:
+                info = json.loads(gh("issue", "view", str(t), "-R", CM3_REPO, "--json", "number,title,body,comments,state,url"))
+                problem = (f"is {info['state'].lower()}" if info["state"] != "OPEN" else
+                           f"now lives at {info['url']}" if f"/{CM3_REPO}/issues/" not in info["url"] else None)
+            except subprocess.CalledProcessError:
+                info, problem = None, "could not be read (deleted?)"
+            if problem is None:
+                cm3_for[n] = t
+                if t not in is_open:  # title not "Evaluation OM3: ...", so not in the search above
+                    cm3_existing.append(info)
+                    is_open[t] = True; ncomments[t] = len(info.get("comments") or [])
+                print(f"OM3 #{n:<4} -> CM3 #{t} (override)")
+                continue
+            print(f"WARNING: override OM3 #{n} -> CM3 #{t} ignored: CM3 #{t} {problem}. "
+                  "Fix CM3_ISSUE_OVERRIDES; using the usual matching instead.")
         title = cm3_title(om3_info[n]["title"], n)
         by_title = sorted(i["number"] for i in cm3_existing if i["title"].strip() == title)
         by_link = sorted(i["number"] for i in cm3_existing
@@ -186,6 +214,21 @@ def main():
     print("\nGitHub Issue(s) cells:")
     for nb, cell in cells.items():
         print(f"  {nb}: {cell or '(none)'}")
+
+    # Things a human should look at; the script never closes or reopens issues.
+    if closed_om3:
+        print("\nOM3 issues that are CLOSED but still listed in access-om3-paper-1's mkfigs_issues.py (still linked;\n"
+              "ask OM3 whether to drop or replace them, and decide whether the CM3 issue should close too):")
+        for n in closed_om3:
+            print(f"  OM3 #{n}: {om3_info[n]['title']}  -> CM3 {'#' + str(cm3_for[n]) if isinstance(cm3_for[n], int) else '(closed CM3 issue, not linked)'}")
+    linked = {c for c in cm3_for.values() if isinstance(c, int)}
+    unlinked = sorted(i["number"] for i in cm3_existing if is_open.get(i["number"]) and i["number"] not in linked
+                      and i["title"].startswith(PREFIX))
+    if unlinked:
+        print("\nOpen CM3 'Evaluation OM3:' issues no notebook in om3_array links (OM3 issue dropped or replaced,\n"
+              "or the notebook is commented out). Close by hand if no longer needed:")
+        for c in unlinked:
+            print(f"  CM3 #{c}: {titles[c]}  {CM3_GH}/issues/{c}")
     if not a.create:
         print("\nDry run: nothing opened, mkfigs_issues.py not changed. Re-run with --create.")
         return
@@ -194,10 +237,11 @@ def main():
     if not re.search(r'^_OM3 = ', s, re.M):
         s = s.replace(f'_GH = "{CM3_GH}/issues"\n', f'_GH = "{CM3_GH}/issues"\n_OM3 = "{OM3_GH}/issues"\n', 1)
     for nb, cell in cells.items():
-        if not cell:
+        pat = re.compile(rf'^    "{re.escape(nb)}":.*\n', re.M)
+        if not cell:  # no issues any more: drop a stale cell rather than keep old links
+            s = pat.sub("", s, count=1)
             continue
         line = f'    {chr(34) + nb + chr(34) + ":":<42}f"{cell}",\n'
-        pat = re.compile(rf'^    "{re.escape(nb)}":.*\n', re.M)
         s = pat.sub(lambda m: line, s, count=1) if pat.search(s) else s.replace("\n}\n", f"\n{line}}}\n", 1)
     issues_py.write_text(s)
     print(f"\nUpdated {issues_py} (not committed): git -C {a.cm3_repo} diff -- {issues_py.relative_to(a.cm3_repo)}")

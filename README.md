@@ -143,3 +143,20 @@ To start contributing to the code, you have can either:
 
 * Once you have finished your notebook, **please add the name of your notebook to the `array` variable** in the [mkfigs.sh notebook](https://github.com/ACCESS-Community-Hub/access-cm3-paper-1/blob/main/notebooks/polished-python/mkfigs.sh). This allows us to run your notebook as part of a suite of evaluation notebooks when assessing new simulations.
 
+
+## ESMValTool recipes
+
+ESMValTool recipe results can be published on the evaluation website next to the notebooks' figures. The recipes
+are run elsewhere, e.g. with ESMValTool Studio on ARE (the CM3 examples are in the shared space
+`/g/data/zv30/esmvaltool-results`); mkfigs then copies their figures, filled recipe and provenance (not their data)
+and publishes them with the usual `mkfigs.pushit` steps. From `notebooks/polished-python`, in the mkfigs login-node
+environment (see the [access-model-mkfigs README](https://github.com/ACCESS-NRI/access-model-mkfigs#esmvaltool-recipes-run-elsewhere)):
+
+```bash
+# PD control (studio-92f75cd8c9d1bb6e is PI control: add --ename cm3-run-27-07-2026-PI-control to both commands)
+python3 -m mkfigs.ingest --studio-block /g/data/zv30/esmvaltool-results/studio-6e1942970b0f12e6
+python3 -m mkfigs.pushit --dry-run
+```
+
+Recipes that passed get a figures page and a recipe page; failed recipes, and those without output, are listed
+without figures. `RECIPE_CATEGORIES` in `notebooks/polished-python/mkfigs_issues.py` groups them on the website.

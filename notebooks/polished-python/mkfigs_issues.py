@@ -96,3 +96,24 @@ CATEGORIES: dict[str, list[int | str]] = {
     "Atmosphere and radiation":        ["TOA_CRE"],
     "Variability":                     ["autocorrelation_and_amplitude"],
 }
+
+# ESMValTool recipes brought in with `mkfigs-ingest-esmvaltool` (see README.md). RECIPE_CATEGORIES splits the
+# landing page's "ESMValTool recipes" section and nav group into sub-groups, listed by recipe stem (file name without
+# .yml); recipes not listed go under "Other recipes". Groups follow the folders of the ESMValTool Studio CM3 examples
+# (/g/data/zv30/esmvaltool-results): the ENSO recipes are recipe_enso_* in PD control and recipe_PI_* in PI control.
+_ENSO = [
+    "characteristics", "climatology1", "climatology_level2_3", "divedown11_13", "divedown910_1415",
+    "feedback", "feedbacknhf", "ref_basicclimatology", "ref_characteristics", "teleconnection",
+]
+_BROADER = [
+    "catchment_runoff_et_shared_comparison", "extremes_PD", "extremes_PI", "land_water_shared_comparison",
+    "mjo_precipitation_shared_comparison", "radiation_budget_PD", "radiation_budget_PI",
+    "surface_climate_shared_comparison", "surface_energy_shared_comparison", "toa_radiation_cre_shared_comparison",
+]
+RECIPE_CATEGORIES: dict[str, list[str]] = {
+    "ENSO":                      [f"recipe_{p}_{r}" for p in ("enso", "PI") for r in _ENSO],
+    "Broader evaluation":        [f"recipe_broader_{r}" for r in _BROADER],
+    "Monthly":                   ["recipe_monthly_precipitation_shared_comparison"],
+    "Ocean":                     ["recipe_ocean_sea_ice_shared_comparison", "recipe_ocean_surface_PD",
+                                  "recipe_ocean_surface_PI"],
+}
